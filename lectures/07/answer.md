@@ -4,33 +4,36 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Releasing state lock. This may take a few moments...
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
-
+aws_lambda_function.chat: Refreshing state... [id=simplechat-chat]
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：website_bucket_name = "simplechat-web-48b82f0beab8ac11c677eeccc6"
+- STEP 4 の `cloudfront_distribution_id`："E81NSZN096W6C"
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：{"message":"Unauthorized"}
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-02T07:57:31.849000+00:00 2026/12/02/[$LATEST]7060ba96b82c4adf95e7d885bc77ca35 Using model: us.amazon.nova-lite-v1:0
+2026-12-02T07:57:32.600000+00:00 2026/12/02/[$LATEST]7060ba96b82c4adf95e7d885bc77ca35 Bedrock response: {"output": {"message": {"content": [{"text": "Hello! I'm doing well, thank you for asking. How can I assist you today? If you have any questions or need help with something, feel free to let me know."}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 6, "outputTokens": 39, "totalTokens": 45, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-02T07:57:32.610000+00:00 2026/12/02/[$LATEST]7060ba96b82c4adf95e7d885bc77ca35 REPORT RequestId: 7309ca95-9520-443c-b417-9aca526d5519    Duration: 2519.72 ms    Billed Duration: 2858 ms        Memory Size: 128 MB    Max Memory Used: 90 MB  Init Duration: 338.26 ms
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：AWSにはいろいろ便利な機能があるのが分かった。しかしつかうにあたってリンクが色々ありそれが他の機能につながっているので、機能をあるていど理解しないと操作の途中で何をやっているのかわからなくなるリスクがあると感じた。
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：ログイン、LLMが回答できることを確認、ログを見た。
+　月額の試算：LLMだけを考えると、nove-liteでは、100万トークンで$0.24なので、月額は$.01
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
 - AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- 気づき・疑問：Nova-liteは低額で便利だが、性能の面でどの程度か見極める必要が有ると感じた。
 
 ### 実装 の記録
 
