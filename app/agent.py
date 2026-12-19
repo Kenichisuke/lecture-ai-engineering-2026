@@ -46,7 +46,6 @@ agent.tool_plain(tools.get_lecture_summary)
 
 # TODO(第3回 演習): tools.py に make_quiz を作り、ここで登録しよう
 agent.tool_plain(tools.make_quiz)
-agent.tool_plain(tools.save_learning_log, requires_approval=True)
 
 # 第5回: 使う MCP サーバーの設定ファイル。Claude Desktop や Cursor と同じ "mcpServers" 形式
 MCP_CONFIG = Path(__file__).resolve().parent / "mcp_servers.json"
@@ -109,22 +108,32 @@ def print_trace(result) -> None:
             if isinstance(part, ToolCallPart):
                 print(f"[tool call]   {part.tool_name}({part.args})")
             elif isinstance(part, ToolReturnPart):
-                print(f"[tool return] {part.tool_name} -> {str(part.content)[:200]}…")
-    print(f"[usage] {result.usage}")
-
-
-def resolve_approvals(target: Agent, result, model):
-    """承認待ちのツール呼び出しを利用者に確認し、結果を渡して実行を続ける。"""
-    while isinstance(result.output, DeferredToolRequests):
-        results = DeferredToolResults()
-        for call in result.output.approvals:
-            print(f"\n[承認待ち] {call.tool_name}({call.args})")
-            ok = input("このツールを実行してよいですか？ [y/N] ").strip().lower() in ("y", "yes")
-            results.approvals[call.tool_call_id] = ok if ok else ToolDenied("利用者が拒否しました")
-        result = target.run_sync(
-            message_history=result.all_messages(), deferred_tool_results=results, model=model
-        )
-    return result
+                if part.tool_name == "browse_tree":
+                    data = json.loads(part.content)
+                    if "error" in data:
+                        print(f"[tool return] {part.tool_name} -> {data['error']}")
+                    else:
+                        node = data["node"]
+                        path = paths.get(node["id"], [node["title"]])
+                        print(f"[目次を開く] {' → '.join(path)}")
+                        if data["children"]:
+                            print("  直下の候補（ページは先頭文のみ）:")
+                        for child in data["children"]:
+                            paths[child["id"]] = path + [child["title"]]
+                            page = f"PDF p.{child['page']} · " if "page" in child else ""
+                            print(f"    - {child['id']} · {page}{child['title']}")
+                            if "content" in child:
+                                print(f"      {child['content']}")
+                        if not data["children"]:
+                            print(f"    （末端ページ・本文{len(node.get('content', ''))}文字を取得）")
+                else:
+                    print(f"[tool return] {part.tool_name} -> {str(part.content)[:200]}…")
+    usage = result.usage
+    if elapsed_seconds is not None:
+        print(f"[time] 回答完了まで {elapsed_seconds:.2f} 秒（検索・埋め込みを含む）")
+    print(f"[usage] 入力 {usage.input_tokens:,} tokens / 出力 {usage.output_tokens:,} tokens / モデル応答 {usage.requests} 回")
+    cost = f"${usage.cost:.6f} USD" if usage.cost is not None else "算定不可"
+    print(f"[cost] 生成APIの推定コスト: {cost}（埋め込み・索引構築分は含まない）")
 
 
 def main() -> None:
